@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>6개국 자원별 비교우위·경제 시뮬레이터</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .res-select-pill {
+      pointer-events: auto;
+      position: relative;
+      z-index: 2;
+      transition: all 0.15s ease;
+    }
+    .res-select-pill.active {
+      background-color: #6366f1;
+      color: #ffffff;
+      border-color: #818cf8;
+      box-shadow: 0 2px 12px rgba(99, 102, 241, 0.35);
+    }
+    .mode-tab-btn.active {
+      background-color: #1e293b;
+      color: #f8fafc;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    }
+    #bankruptcy-center-banner {
+      display: none;
+    }
+    #bankruptcy-center-banner.active {
+      display: flex;
+      animation: bannerPop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes bannerPop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -44%) scale(0.94);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+    .bankrupt-card {
+      opacity: 0.42;
+      filter: grayscale(0.8);
+      border-style: dashed !important;
+    }
+    .nation-flag-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 18px;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+    }
+    .map-node-btn {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .map-node-btn:hover {
+      transform: translate(-50%, -50%) scale(1.06);
+      z-index: 10;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#090d16] text-slate-100 flex flex-col">
+  <!-- 중앙 '나라 파산' 알림 배너 -->
+  <div
+    id="bankruptcy-center-banner"
+    class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[92%] max-w-xl rounded-2xl border-2 border-rose-500 bg-slate-900/95 backdrop-blur-md p-6 shadow-2xl flex-col items-center text-center"
+    role="alert"
+    aria-live="assertive"
+  >
+    <div class="inline-flex items-center gap-2 rounded-full bg-rose-950/90 border border-rose-700/60 px-3.5 py-1 text-xs font-extrabold tracking-wide text-rose-300 mb-2">
+      <span>CAPITAL DEPLETED · 파산 발생</span>
+    </div>
+    <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-rose-400 mb-2">
+      나라 파산
+    </h2>
+    <p id="bankruptcy-banner-sub" class="text-sm sm:text-base font-medium text-slate-300 mb-3">
+      잔여 자본이 0 이하로 떨어져 국가 운영이 중단되었습니다.
+    </p>
+    <div id="bankruptcy-banner-list" class="w-full rounded-xl bg-rose-950/60 border border-rose-800/70 p-3 text-xs sm:text-sm font-semibold text-rose-200 mb-4">
+      <!-- 파산 국가 목록 -->
+    </div>
+    <button
+      type="button"
+      id="dismiss-bankruptcy-banner-btn"
+      class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition cursor-pointer"
+    >
+      알림 닫기
+    </button>
+  </div>
+
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+            6개국 자원별 비교우위·경제 시뮬레이터
+          </h1>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">
+          통사 원년 ~ 10,000개월 장기 시뮬레이션 · 자원별 기회비용 비교우위 · 잔여 자본 파산 시스템
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-bold tabular-nums">
+          <span id="header-year-label" class="text-indigo-400">통사 원년</span>
+          <span class="text-slate-600 mx-1.5">|</span>
+          <span id="header-month-label" class="text-slate-200">0 / 10,000개월</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-800/60 text-xs sm:text-sm font-bold text-emerald-300 tabular-nums">
+          생존국: <span id="header-alive-count">6 / 6</span>
+        </div>
+        <button
+          type="button"
+          id="reset-sim-btn"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
+        >
+          초기화
+        </button>
+      </div>
+    </div>
+
+    <!-- 타임라인 및 재생 컨트롤 바 -->
+    <div class="border-t border-slate-800/80 bg-slate-900/80">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center gap-3">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            id="play-toggle-btn"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
+          >
+            ▶ 자동 재생
+          </button>
+
+          <!-- 배속 버튼 (1x ~ 5000x) -->
+          <div id="speed-btn-group" class="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button type="button" data-speed="1" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-800 cursor-pointer">1x</button>
+            <button type="button" data-speed="10" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-800 cursor-pointer">10x</button>
+            <button type="button" data-speed="50" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-800 cursor-pointer">50x</button>
+            <button type="button" data-speed="200" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-800 cursor-pointer">200x</button>
+            <button type="button" data-speed="500" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-800 cursor-pointer">500x</button>
+            <button type="button" data-speed="1000" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-800 cursor-pointer">1000x</button>
+            <button type="button" data-speed="2000" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-800 cursor-pointer">2000x</button>
+            <button type="button" data-speed="5000" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-800 cursor-pointer">5000x</button>
+          </div>
+        </div>
+
+        <!-- 개월 슬라이더 -->
+        <div class="flex-1 flex items-center gap-3">
+          <span class="text-xs font-semibold text-slate-400 whitespace-nowrap tabular-nums">통사 원년</span>
+          <input
+            id="month-slider"
+            type="range"
+            min="0"
+            max="10000"
+            step="1"
+            value="0"
+            class="w-full accent-indigo-500 cursor-pointer"
+          />
+          <span class="text-xs font-semibold text-slate-400 whitespace-nowrap tabular-nums">10,000개월</span>
+        </div>
+
+        <!-- 빠른 구간 점프 -->
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-jump="0" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">원년</button>
+          <button type="button" data-jump="1000" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">1,000m</button>
+          <button type="button" data-jump="2000" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">2,000m</button>
+          <button type="button" data-jump="5000" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">5,000m</button>
+          <button type="button" data-jump="10000" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">10,000m</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 3열 워크스페이스 -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- 좌측 패널: 생산·교역 설정 및 KPI -->
+    <aside class="lg:col-span-3 space-y-4">
+      <!-- KPI 요약 -->
+      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm space-y-3">
+        <h2 class="text-sm font-extrabold text-slate-100">핵심 경제 지표</h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+            <div class="text-[11px] font-medium text-slate-400">누적 순이익</div>
+            <div id="kpi-net-profit" class="text-base font-extrabold text-white tabular-nums mt-0.5">$0.0B</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+            <div class="text-[11px] font-medium text-slate-400">경제 효율 지수</div>
+            <div id="kpi-efficiency" class="text-base font-extrabold text-indigo-400 tabular-nums mt-0.5">100.0</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+            <div class="text-[11px] font-medium text-slate-400">생존국 총 자본</div>
+            <div id="kpi-total-capital" class="text-base font-extrabold text-emerald-400 tabular-nums mt-0.5">$0.0B</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+            <div class="text-[11px] font-medium text-slate-400">파산 국가 수</div>
+            <div id="kpi-bankrupt-count" class="text-base font-extrabold text-rose-400 tabular-nums mt-0.5">0개국</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 생산·교역 방식 -->
+      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm space-y-3">
+        <h2 class="text-sm font-extrabold text-slate-100">생산·교역 방식</h2>
+        <div class="grid grid-cols-1 gap-2">
+          <button
+            type="button"
+            data-sourcing="specialized"
+            class="sourcing-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer"
+          >
+            비교우위 중심 생산·교역 (기회비용 낮은 자원 집중)
+          </button>
+          <button
+            type="button"
+            data-sourcing="mixed"
+            class="sourcing-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer"
+          >
+            자급자족형 분산 생산 (직접 생산·효율 저하)
+          </button>
+        </div>
+      </section>
+
+      <!-- 슬라이더 제어 -->
+      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm space-y-4">
+        <h2 class="text-sm font-extrabold text-slate-100">생산·교역 조건 설정</h2>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-300">생산 기술 수준</span>
+            <span id="label-automation" class="text-indigo-400 tabular-nums">55%</span>
+          </div>
+          <input id="slider-automation" type="range" min="10" max="95" value="55" class="w-full accent-indigo-500 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-300">자원 재활용률</span>
+            <span id="label-scrap" class="text-emerald-400 tabular-nums">45%</span>
+          </div>
+          <input id="slider-scrap" type="range" min="10" max="90" value="45" class="w-full accent-emerald-500 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-300">무역 장벽 수준</span>
+            <span id="label-tariff" class="text-amber-400 tabular-nums">12%</span>
+          </div>
+          <input id="slider-tariff" type="range" min="0" max="45" value="12" class="w-full accent-amber-500 cursor-pointer" />
+        </div>
+      </section>
+
+      <!-- 경제 위기 상황 -->
+      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm space-y-2.5">
+        <h2 class="text-sm font-extrabold text-slate-100">경제 위기 상황</h2>
+        <button
+          type="button"
+          data-event="none"
+          class="event-btn w-full text-left px-3 py-2 rounded-xl border text-xs font-bold transition cursor-pointer"
+        >
+          안정 기조 (위기 없음)
+        </button>
+        <button
+          type="button"
+          data-event="inflation"
+          class="event-btn w-full text-left px-3 py-2 rounded-xl border text-xs font-bold transition cursor-pointer"
+        >
+          인플레이션 (물가 상승·비용 부담 증가)
+        </button>
+        <button
+          type="button"
+          data-event="stagflation"
+          class="event-btn w-full text-left px-3 py-2 rounded-xl border text-xs font-bold transition cursor-pointer"
+        >
+          스태그플레이션 (경기 침체 속 물가 상승)
+        </button>
+      </section>
+    </aside>
+
+    <!-- 중앙 패널: 모드 전환 + 자원 선택 + 비교 분석 -->
+    <section class="lg:col-span-6 space-y-4">
+      <!-- 모드 탭 -->
+      <div class="bg-slate-900 p-1.5 rounded-2xl border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-1">
+        <button
+          type="button"
+          data-mode="matrix"
+          class="mode-tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-400 transition cursor-pointer"
+        >
+          자원별 비교우위 (6자원 × 6국)
+        </button>
+        <button
+          type="button"
+          data-mode="specs"
+          class="mode-tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-400 transition cursor-pointer"
+        >
+          6개국 기본 현황 비교 (A~F)
+        </button>
+        <button
+          type="button"
+          data-mode="focus"
+          class="mode-tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-400 transition cursor-pointer"
+        >
+          선택국 자원우위 보기
+        </button>
+      </div>
+
+      <!-- 6개 자원 선택 바 -->
+      <div id="resource-pill-bar" class="bg-slate-900/90 rounded-2xl border border-slate-800 p-3 shadow-sm">
+        <div class="text-xs font-bold text-slate-400 mb-2">비교할 자원 선택 (기회비용 기준 비교우위 확인)</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-resource="neodymium" class="res-select-pill px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-slate-200 text-xs font-bold cursor-pointer">네오디뮴</button>
+          <button type="button" data-resource="tungsten" class="res-select-pill px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-slate-200 text-xs font-bold cursor-pointer">텅스텐</button>
+          <button type="button" data-resource="lithium" class="res-select-pill px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-slate-200 text-xs font-bold cursor-pointer">리튬·코발트</button>
+          <button type="button" data-resource="copper" class="res-select-pill px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-slate-200 text-xs font-bold cursor-pointer">구리</button>
+          <button type="button" data-resource="aluminum" class="res-select-pill px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-slate-200 text-xs font-bold cursor-pointer">알루미늄</button>
+          <button type="button" data-resource="iron" class="res-select-pill px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-slate-200 text-xs font-bold cursor-pointer">철광석</button>
+        </div>
+      </div>
+
+      <!-- 모드 1: 자원별 비교우위 -->
+      <div id="panel-mode-matrix" class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="matrix-resource-title" class="text-base font-extrabold text-white">네오디뮴 비교우위 분석</h3>
+            <p class="text-xs text-slate-400">기회비용이 낮을수록 해당 자원의 비교우위가 높습니다. (파산국 제외)</p>
+          </div>
+          <span id="matrix-best-badge" class="px-3 py-1 rounded-full bg-indigo-950/90 border border-indigo-700/60 text-xs font-extrabold text-indigo-300">
+            1위: 국가 A
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] font-bold text-slate-400">
+                <th class="py-2.5 px-2">순위</th>
+                <th class="py-2.5 px-2">국가</th>
+                <th class="py-2.5 px-2">기회비용</th>
+                <th class="py-2.5 px-2">잔여 자본</th>
+                <th class="py-2.5 px-2">상태</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-table-body" class="divide-y divide-slate-800/80 text-xs sm:text-sm tabular-nums">
+              <!-- 동적 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 모드 2: 6개국 기본 현황 비교 -->
+      <div id="panel-mode-specs" class="hidden bg-slate-900/90 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div>
+          <h3 class="text-base font-extrabold text-white">6개국 기본 현황 및 잔여 자본 비교 (A~F)</h3>
+          <p class="text-xs text-slate-400">잔여 자본이 0 이하가 되면 즉시 파산 처리되며 활성 국가에서 제외됩니다.</p>
+        </div>
+        <div id="specs-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- 동적 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 모드 3: 선택국 자원우위 보기 -->
+      <div id="panel-mode-focus" class="hidden bg-slate-900/90 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-white">선택국 자원우위 보기</h3>
+            <p class="text-xs text-slate-400">선택한 국가의 6대 자원별 기회비용과 비교우위 순위를 확인합니다.</p>
+          </div>
+          <div id="focus-country-selector" class="flex flex-wrap gap-1">
+            <!-- 동적 버튼 -->
+          </div>
+        </div>
+        <div id="focus-resource-list" class="space-y-2.5">
+          <!-- 동적 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 6개국 지역 지도 패널 -->
+      <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">6개국 권역 지도 및 자원 거점</h3>
+            <p class="text-xs text-slate-400">국가를 클릭하면 포커스 국가가 전환되며, 파산국은 지도에서 비활성(파산) 상태로 표시됩니다.</p>
+          </div>
+          <span id="map-selected-badge" class="px-2.5 py-1 rounded-full bg-indigo-950/90 border border-indigo-700/60 text-xs font-bold text-indigo-300">
+            포커스: 국가 A
+          </span>
+        </div>
+
+        <div class="relative w-full h-64 sm:h-72 rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden select-none">
+          <!-- 권역 지형 SVG 배경 -->
+          <svg viewBox="0 0 800 360" class="w-full h-full object-cover" aria-hidden="true">
+            <defs>
+              <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.8" opacity="0.55" />
+              </pattern>
+            </defs>
+            <rect width="800" height="360" fill="#070b14" />
+            <rect width="800" height="360" fill="url(#gridPattern)" />
+
+            <!-- 북방·동해·중앙·서해·남부·도서 권역 실루엣 -->
+            <path d="M90,52 L295,38 L365,86 L310,148 L125,138 Z" fill="#131c31" stroke="#334155" stroke-width="1.5" />
+            <path d="M475,44 L695,58 L725,136 L635,172 L495,134 Z" fill="#11222c" stroke="#334155" stroke-width="1.5" />
+            <path d="M105,175 L295,162 L335,235 L250,285 L118,262 Z" fill="#181b2e" stroke="#334155" stroke-width="1.5" />
+            <path d="M345,142 L485,148 L515,222 L435,258 L342,222 Z" fill="#1e172c" stroke="#334155" stroke-width="1.5" />
+            <path d="M265,278 L465,268 L510,328 L295,342 Z" fill="#231c12" stroke="#334155" stroke-width="1.5" />
+            <path d="M565,220 L710,210 L735,295 L595,315 Z" fill="#0f231d" stroke="#334155" stroke-width="1.5" />
+
+            <!-- 교역 연결선 -->
+            <!-- 교역 연결선 (전체 연결 대신 일부 노선만 연결, E는 A·B·C와 연결) -->
+            <g stroke="#475569" stroke-width="1.3" stroke-dasharray="5 5" opacity="0.65">
+              <line x1="216" y1="94" x2="208" y2="220" />
+              <line x1="208" y1="220" x2="384" y2="302" />
+              <line x1="384" y1="302" x2="648" y2="263" />
+              <line x1="648" y1="263" x2="600" y2="108" />
+              <line x1="416" y1="194" x2="216" y2="94" />
+              <line x1="416" y1="194" x2="600" y2="108" />
+              <line x1="416" y1="194" x2="384" y2="302" />
+            </g>
+          </svg>
+
+          <!-- 국가 마커 오버레이 -->
+          <div id="world-map-markers" class="absolute inset-0">
+            <!-- 동적 렌더링 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 캔버스 추이 차트 -->
+      <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">생존국 총 자본 장기 추이 (0 ~ 10,000개월)</h3>
+            <p class="text-xs text-slate-400">현재 시점 세로선과 잔여 자본 소진 추세를 함께 보여줍니다.</p>
+          </div>
+          <span class="text-xs font-bold text-sky-400 tabular-nums">총 자본 곡선</span>
+        </div>
+        <div class="relative w-full h-48 rounded-xl bg-slate-950 border border-slate-800 overflow-hidden">
+          <canvas id="trend-canvas" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측 패널: 국가별 잔여 자본 현황 및 요약 보고서 -->
+    <aside class="lg:col-span-3 space-y-4">
+      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-slate-100">6개국 잔여 자본 현황</h2>
+          <span id="sidebar-time-tag" class="text-xs font-bold text-indigo-400 tabular-nums">통사 원년</span>
+        </div>
+        <div id="country-status-list" class="space-y-2">
+          <!-- 동적 렌더링 -->
+        </div>
+      </section>
+
+      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm space-y-2.5">
+        <h2 class="text-sm font-extrabold text-slate-100">시뮬레이션 요약 보고서</h2>
+        <pre id="report-summary-box" class="text-[11px] leading-relaxed text-slate-300 bg-slate-950/90 border border-slate-800 rounded-xl p-3 whitespace-pre-wrap font-mono"></pre>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const MAX_MONTH = 10000;
+
+    // 6개국 기본 데이터 (초기 자본, 월 기초 수입, 월 기초 지출 가중치, 자원별 생산 효율 계수, 지도 좌표)
+    const COUNTRIES = [
+      {
+        id: 'A',
+        name: '국가 A (북방 자원강국)',
+        shortName: 'A국',
+        initialCapital: 1650,
+        monthlyIncome: 19.5,
+        monthlyExpense: 17.8,
+        color: '#2563eb',
+        mapPos: { x: 27, y: 26, region: '북방 권역' },
+        resourceEfficiency: {
+          neodymium: 1.32,
+          tungsten: 1.18,
+          lithium: 0.92,
+          copper: 1.05,
+          aluminum: 1.14,
+          iron: 1.28
+        }
+      },
+      {
+        id: 'B',
+        name: '국가 B (동해 정밀공업국)',
+        shortName: 'B국',
+        initialCapital: 1480,
+        monthlyIncome: 18.8,
+        monthlyExpense: 17.6,
+        color: '#0d9488',
+        mapPos: { x: 75, y: 30, region: '동해 권역' },
+        resourceEfficiency: {
+          neodymium: 1.12,
+          tungsten: 1.29,
+          lithium: 1.15,
+          copper: 1.22,
+          aluminum: 0.96,
+          iron: 0.94
+        }
+      },
+      {
+        id: 'C',
+        name: '국가 C (남부 염호·광산국)',
+        shortName: 'C국',
+        initialCapital: 1120,
+        monthlyIncome: 16.4,
+        monthlyExpense: 16.9,
+        color: '#d97706',
+        mapPos: { x: 48, y: 84, region: '남부 권역' },
+        resourceEfficiency: {
+          neodymium: 0.88,
+          tungsten: 0.95,
+          lithium: 1.36,
+          copper: 1.18,
+          aluminum: 0.91,
+          iron: 0.86
+        }
+      },
+      {
+        id: 'D',
+        name: '국가 D (서해 제련·전력국)',
+        shortName: 'D국',
+        initialCapital: 1180,
+        monthlyIncome: 16.9,
+        monthlyExpense: 17.3,
+        color: '#7c3aed',
+        mapPos: { x: 26, y: 61, region: '서해 권역' },
+        resourceEfficiency: {
+          neodymium: 0.94,
+          tungsten: 1.02,
+          lithium: 0.98,
+          copper: 1.31,
+          aluminum: 1.29,
+          iron: 1.04
+        }
+      },
+      {
+        id: 'E',
+        name: '국가 E (중앙 중화학국)',
+        shortName: 'E국',
+        initialCapital: 1320,
+        monthlyIncome: 17.7,
+        monthlyExpense: 17.5,
+        color: '#db2777',
+        mapPos: { x: 52, y: 54, region: '중앙 권역' },
+        resourceEfficiency: {
+          neodymium: 0.97,
+          tungsten: 1.11,
+          lithium: 1.04,
+          copper: 1.09,
+          aluminum: 1.18,
+          iron: 1.34
+        }
+      },
+      {
+        id: 'F',
+        name: '국가 F (도서 희소금속국)',
+        shortName: 'F국',
+        initialCapital: 1090,
+        monthlyIncome: 16.1,
+        monthlyExpense: 16.7,
+        color: '#059669',
+        mapPos: { x: 81, y: 73, region: '도서 권역' },
+        resourceEfficiency: {
+          neodymium: 1.21,
+          tungsten: 1.34,
+          lithium: 1.08,
+          copper: 0.93,
+          aluminum: 0.89,
+          iron: 0.84
+        }
+      }
+    ];
+
+    // 국가별 고유 SVG 국기 생성
+    function getCountryFlagSvg(countryId) {
+      switch (countryId) {
+        case 'A':
+          return `<svg viewBox="0 0 36 24" class="w-full h-full" aria-label="국가 A 국기">
+            <rect width="36" height="24" fill="#1d4ed8" />
+            <polygon points="18,5 20.6,10.2 26.3,11 22.1,15 23.1,20.7 18,18 12.9,20.7 13.9,15 9.7,11 15.4,10.2" fill="#f8fafc" />
+          </svg>`;
+        case 'B':
+          return `<svg viewBox="0 0 36 24" class="w-full h-full" aria-label="국가 B 국기">
+            <rect width="36" height="24" fill="#f8fafc" />
+            <rect y="0" width="36" height="5" fill="#0f766e" />
+            <rect y="19" width="36" height="5" fill="#0f766e" />
+            <circle cx="18" cy="12" r="5" fill="#0d9488" />
+          </svg>`;
+        case 'C':
+          return `<svg viewBox="0 0 36 24" class="w-full h-full" aria-label="국가 C 국기">
+            <rect width="36" height="12" fill="#f59e0b" />
+            <rect y="12" width="36" height="12" fill="#92400e" />
+            <polygon points="0,0 14,12 0,24" fill="#fef3c7" />
+          </svg>`;
+        case 'D':
+          return `<svg viewBox="0 0 36 24" class="w-full h-full" aria-label="국가 D 국기">
+            <rect width="36" height="24" fill="#4c1d95" />
+            <rect x="3" y="3" width="13" height="7" fill="#a78bfa" />
+            <circle cx="24" cy="12" r="5.5" fill="#facc15" />
+          </svg>`;
+        case 'E':
+          return `<svg viewBox="0 0 36 24" class="w-full h-full" aria-label="국가 E 국기">
+            <rect width="12" height="24" fill="#be185d" />
+            <rect x="12" width="12" height="24" fill="#f8fafc" />
+            <rect x="24" width="12" height="24" fill="#be185d" />
+            <circle cx="18" cy="12" r="4" fill="#db2777" />
+          </svg>`;
+        default:
+          return `<svg viewBox="0 0 36 24" class="w-full h-full" aria-label="국가 F 국기">
+            <rect width="36" height="24" fill="#064e3b" />
+            <rect x="15" width="6" height="24" fill="#34d399" />
+            <rect y="9" width="36" height="6" fill="#34d399" />
+          </svg>`;
+      }
+    }
+
+    function renderFlagBadge(countryId) {
+      return `<span class="nation-flag-badge">${getCountryFlagSvg(countryId)}</span>`;
+    }
+
+    // 6대 전략 자원 정의
+    const RESOURCES = [
+      { id: 'neodymium', name: '네오디뮴', unitCost: 42 },
+      { id: 'tungsten', name: '텅스텐', unitCost: 38 },
+      { id: 'lithium', name: '리튬·코발트', unitCost: 46 },
+      { id: 'copper', name: '구리', unitCost: 31 },
+      { id: 'aluminum', name: '알루미늄', unitCost: 27 },
+      { id: 'iron', name: '철광석', unitCost: 22 }
+    ];
+
+    // 시뮬레이션 상태
+    const state = {
+      month: 0,
+      isPlaying: false,
+      speed: 200,
+      sourcingMode: 'specialized', // 'specialized' | 'mixed'
+      automation: 55,
+      scrapRate: 45,
+      tariff: 12,
+      macroEvent: 'none', // 'none' | 'inflation' | 'stagflation'
+      activeMode: 'matrix', // 'matrix' | 'specs' | 'focus'
+      selectedResource: 'neodymium',
+      selectedFocusCountry: 'A',
+      runSeed: Math.floor(Math.random() * 100000) + 1,
+      bankruptCountryIds: [],
+      bankruptcyRecords: {}
+    };
+
+    // 통사 연도 표기 변환 (0개월 = 통사 원년)
+    function formatTongsaYear(month) {
+      if (month <= 0) return '통사 원년';
+      const yearNum = Math.floor(month / 12) + 1;
+      const remMonth = month % 12;
+      return remMonth === 0 ? `통사 ${yearNum}년` : `통사 ${yearNum}년 ${remMonth}개월`;
+    }
+
+    // 거시 이벤트 배율 계산
+    function getMacroMultipliers() {
+      if (state.macroEvent === 'inflation') {
+        return { incomeMul: 1.02, expenseMul: 1.05, burnAdd: 0.14 };
+      }
+      if (state.macroEvent === 'stagflation') {
+        return { incomeMul: 0.96, expenseMul: 1.045, burnAdd: 0.18 };
+      }
+      return { incomeMul: 1.0, expenseMul: 1.0, burnAdd: 0.08 };
+    }
+
+    // 특정 개월(m)에서의 국가별 잔여 자본과 월간 순증감 계산
+    // 약 2,000개월 전후로 3개국 정도가 자본 소진(0 이하)으로 파산하도록 보정
+    function getCountryCapitalAt(country, m) {
+      const macro = getMacroMultipliers();
+      const autoBonus = ((state.automation - 50) / 100) * 1.45;
+      const scrapBonus = ((state.scrapRate - 40) / 100) * 1.15;
+      const sourcingBonus = state.sourcingMode === 'specialized' ? 0.85 : -0.55;
+      const tariffDrag = (state.tariff / 100) * 2.1;
+
+      const phaseA = Math.sin(state.runSeed * 0.37 + country.id.charCodeAt(0) * 1.73);
+      const phaseB = Math.cos(state.runSeed * 0.19 + country.id.charCodeAt(0) * 2.91);
+      const seedDrift = phaseA * 0.32 + phaseB * 0.24;
+
+      const monthlyNet =
+        country.monthlyIncome * macro.incomeMul +
+        autoBonus +
+        scrapBonus +
+        sourcingBonus -
+        country.monthlyExpense * macro.expenseMul -
+        tariffDrag -
+        macro.burnAdd +
+        seedDrift;
+
+      // 장기 10,000개월 스케일에 맞춰 자본 변동을 누적하되, ~2,000개월 부근에서 3개국 내외가 0 이하로 도달하도록 스케일링
+      const rawCapital = country.initialCapital + monthlyNet * (m * 0.62);
+      return {
+        capital: rawCapital,
+        monthlyNet
+      };
+    }
+
+    // 특정 개월(m) 시점의 파산 국가 평가 (잔여 자본 <= 0 이면 파산)
+    function evaluateNationBankruptcies(m) {
+      const newlyBankrupt = [];
+      for (const c of COUNTRIES) {
+        const { capital } = getCountryCapitalAt(c, m);
+        if (capital <= 0 && !state.bankruptCountryIds.includes(c.id)) {
+          state.bankruptCountryIds.push(c.id);
+          state.bankruptcyRecords[c.id] = {
+            month: m,
+            yearLabel: formatTongsaYear(m),
+            finalCapital: Number(capital.toFixed(1))
+          };
+          newlyBankrupt.push(c);
+        }
+      }
+
+      if (newlyBankrupt.length > 0) {
+        showBankruptcyBanner(newlyBankrupt);
+      }
+    }
+
+    // 중앙 '나라 파산' 배너 표시
+    function showBankruptcyBanner(newlyBankrupt) {
+      const banner = document.getElementById('bankruptcy-center-banner');
+      const subEl = document.getElementById('bankruptcy-banner-sub');
+      const listEl = document.getElementById('bankruptcy-banner-list');
+      if (!banner || !subEl || !listEl) return;
+
+      const currentBankruptNames = state.bankruptCountryIds.map((id) => {
+        const c = COUNTRIES.find((item) => item.id === id);
+        const rec = state.bankruptcyRecords[id];
+        return c ? `${c.name} (${rec ? rec.yearLabel : ''} 파산)` : id;
+      });
+
+      const justNames = newlyBankrupt.map((c) => c.name).join(', ');
+      subEl.textContent = `${justNames}의 잔여 자본이 0 이하가 되어 파산했습니다.`;
+      listEl.innerHTML = `누적 파산 국가 (${state.bankruptCountryIds.length}개국): ${currentBankruptNames.join(' · ')}`;
+      banner.classList.add('active');
+    }
+
+    // 자원별 국가 기회비용 계산 (낮을수록 비교우위 높음)
+    function getResourceRanking(resourceId, m) {
+      const res = RESOURCES.find((r) => r.id === resourceId) || RESOURCES[0];
+      const rows = COUNTRIES.map((c) => {
+        const capInfo = getCountryCapitalAt(c, m);
+        const isBankrupt = state.bankruptCountryIds.includes(c.id) || capInfo.capital <= 0;
+        const eff = c.resourceEfficiency[res.id] || 1.0;
+        const autoFactor = 1 - (state.automation - 50) * 0.0025;
+        const tariffFactor = 1 + state.tariff * 0.003;
+        const oppCost = Number(((res.unitCost / eff) * autoFactor * tariffFactor).toFixed(2));
+        return {
+          country: c,
+          oppCost,
+          capital: capInfo.capital,
+          isBankrupt
+        };
+      });
+
+      return rows.sort((a, b) => {
+        if (a.isBankrupt !== b.isBankrupt) return a.isBankrupt ? 1 : -1;
+        return a.oppCost - b.oppCost;
+      });
+    }
+
+    // KPI 및 누적 순이익 계산
+    function calculateSummaryMetrics(m) {
+      const aliveCountries = COUNTRIES.filter((c) => !state.bankruptCountryIds.includes(c.id));
+      const totalAliveCapital = aliveCountries.reduce((acc, c) => {
+        const info = getCountryCapitalAt(c, m);
+        return acc + Math.max(0, info.capital);
+      }, 0);
+
+      const sourcingMult = state.sourcingMode === 'specialized' ? 1.18 : 0.86;
+      const autoMult = 0.75 + state.automation * 0.006;
+      const scrapMult = 0.8 + state.scrapRate * 0.005;
+      const tariffMult = Math.max(0.55, 1 - state.tariff * 0.008);
+      const macroMult = state.macroEvent === 'inflation' ? 0.97 : state.macroEvent === 'stagflation' ? 0.91 : 1.03;
+
+      const netProfit = Number(
+        (m * 0.42 * sourcingMult * autoMult * scrapMult * tariffMult * macroMult - state.bankruptCountryIds.length * 140).toFixed(1)
+      );
+      const efficiencyIndex = Number(
+        Math.min(160, Math.max(35, 72 * sourcingMult * autoMult * scrapMult * tariffMult * macroMult)).toFixed(1)
+      );
+
+      return {
+        aliveCount: aliveCountries.length,
+        totalAliveCapital: Number(totalAliveCapital.toFixed(1)),
+        netProfit,
+        efficiencyIndex
+      };
+    }
+
+    // 캔버스 추이 차트 그리기
+    function drawTrendCanvas() {
+      const canvas = document.getElementById('trend-canvas');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      const width = parent ? parent.clientWidth : 600;
+      const height = parent ? parent.clientHeight : 192;
+      canvas.width = Math.max(240, width);
+      canvas.height = Math.max(120, height);
+
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const padL = 46;
+      const padR = 16;
+      const padT = 16;
+      const padB = 26;
+      const plotW = Math.max(10, canvas.width - padL - padR);
+      const plotH = Math.max(10, canvas.height - padT - padB);
+
+      // 샘플 포인트 생성 (0 ~ 10,000개월)
+      const samples = 40;
+      const capitalSeries = [];
+      for (let i = 0; i <= samples; i++) {
+        const sampleM = Math.round((i / samples) * MAX_MONTH);
+        let sumCap = 0;
+        for (const c of COUNTRIES) {
+          const info = getCountryCapitalAt(c, sampleM);
+          if (info.capital > 0) sumCap += info.capital;
+        }
+        capitalSeries.push({ m: sampleM, val: sumCap });
+      }
+
+      const maxVal = Math.max(1000, ...capitalSeries.map((pt) => pt.val));
+
+      // 격자선
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g) / 4;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+
+        const labelVal = Math.round(maxVal * (1 - g / 4));
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.fillText(`$${labelVal}`, 4, y + 3);
+      }
+
+      // 전체 자본 곡선
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      capitalSeries.forEach((pt, idx) => {
+        const x = padL + (pt.m / MAX_MONTH) * plotW;
+        const y = padT + plotH - (pt.val / maxVal) * plotH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // 현재 개월 수직선
+      const curX = padL + (state.month / MAX_MONTH) * plotW;
+      ctx.strokeStyle = '#818cf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(curX, padT);
+      ctx.lineTo(curX, padT + plotH);
+      ctx.stroke();
+
+      // X축 레이블
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px Noto Sans KR, sans-serif';
+      ctx.fillText('통사 원년', padL, canvas.height - 8);
+      ctx.fillText('5,000m', padL + plotW * 0.5 - 16, canvas.height - 8);
+      ctx.fillText('10,000m', padL + plotW - 34, canvas.height - 8);
+    }
+
+    // 전체 UI 렌더링
+    function renderAll() {
+      const yearText = formatTongsaYear(state.month);
+      document.getElementById('header-year-label').textContent = yearText;
+      document.getElementById('header-month-label').textContent = `${state.month.toLocaleString()} / 10,000개월`;
+      document.getElementById('sidebar-time-tag').textContent = yearText;
+
+      const slider = document.getElementById('month-slider');
+      if (slider) slider.value = String(state.month);
+
+      const playBtn = document.getElementById('play-toggle-btn');
+      if (playBtn) {
+        playBtn.textContent = state.isPlaying ? '❚❚ 일시 정지' : '▶ 자동 재생';
+      }
+
+      // 배속 버튼 활성 상태
+      document.querySelectorAll('.speed-btn').forEach((btn) => {
+        const spd = Number(btn.dataset.speed);
+        const active = spd === state.speed;
+        btn.classList.toggle('bg-indigo-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      // 조달 방식 버튼 활성 상태
+      document.querySelectorAll('.sourcing-btn').forEach((btn) => {
+        const active = btn.dataset.sourcing === state.sourcingMode;
+        btn.classList.toggle('bg-indigo-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-indigo-500', active);
+        btn.classList.toggle('bg-slate-950', !active);
+        btn.classList.toggle('text-slate-300', !active);
+        btn.classList.toggle('border-slate-800', !active);
+      });
+
+      // 이벤트 버튼 활성 상태
+      document.querySelectorAll('.event-btn').forEach((btn) => {
+        const active = btn.dataset.event === state.macroEvent;
+        btn.classList.toggle('bg-amber-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-amber-500', active);
+        btn.classList.toggle('bg-slate-950', !active);
+        btn.classList.toggle('text-slate-300', !active);
+        btn.classList.toggle('border-slate-800', !active);
+      });
+
+      // 슬라이더 라벨 업데이트
+      document.getElementById('label-automation').textContent = `${state.automation}%`;
+      document.getElementById('label-scrap').textContent = `${state.scrapRate}%`;
+      document.getElementById('label-tariff').textContent = `${state.tariff}%`;
+
+      // 자원 선택 필 활성 상태
+      document.querySelectorAll('.res-select-pill').forEach((pill) => {
+        pill.classList.toggle('active', pill.dataset.resource === state.selectedResource);
+      });
+
+      // 모드 탭 및 패널 전환
+      document.querySelectorAll('.mode-tab-btn').forEach((tab) => {
+        tab.classList.toggle('active', tab.dataset.mode === state.activeMode);
+      });
+      document.getElementById('panel-mode-matrix').classList.toggle('hidden', state.activeMode !== 'matrix');
+      document.getElementById('panel-mode-specs').classList.toggle('hidden', state.activeMode !== 'specs');
+      document.getElementById('panel-mode-focus').classList.toggle('hidden', state.activeMode !== 'focus');
+
+      // KPI 렌더링
+      const metrics = calculateSummaryMetrics(state.month);
+      document.getElementById('header-alive-count').textContent = `${metrics.aliveCount} / ${COUNTRIES.length}`;
+      document.getElementById('kpi-net-profit').textContent = `$${metrics.netProfit.toLocaleString()}B`;
+      document.getElementById('kpi-efficiency').textContent = metrics.efficiencyIndex.toFixed(1);
+      document.getElementById('kpi-total-capital').textContent = `$${metrics.totalAliveCapital.toLocaleString()}B`;
+      document.getElementById('kpi-bankrupt-count').textContent = `${state.bankruptCountryIds.length}개국`;
+
+      // 모드 1 테이블 렌더링
+      const activeRes = RESOURCES.find((r) => r.id === state.selectedResource) || RESOURCES[0];
+      const ranking = getResourceRanking(activeRes.id, state.month);
+      const topAlive = ranking.find((item) => !item.isBankrupt);
+      document.getElementById('matrix-resource-title').textContent = `${activeRes.name} 비교우위 분석`;
+      document.getElementById('matrix-best-badge').textContent = topAlive
+        ? `1위: ${topAlive.country.name} (기회비용 ${topAlive.oppCost})`
+        : '생존국 없음';
+
+      const tbody = document.getElementById('matrix-table-body');
+      tbody.innerHTML = ranking
+        .map((row, idx) => {
+          const statusBadge = row.isBankrupt
+            ? '<span class="px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-800/70 text-rose-300 text-xs font-bold">파산 소멸</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-800/70 text-emerald-300 text-xs font-bold">생존</span>';
+          return `
+            <tr class="${row.isBankrupt ? 'opacity-45 bg-rose-950/20' : ''}">
+              <td class="py-2.5 px-2 font-bold text-slate-200">${idx + 1}위</td>
+              <td class="py-2.5 px-2 font-semibold text-slate-100">
+                <div class="inline-flex items-center gap-2">
+                  ${renderFlagBadge(row.country.id)}
+                  <span>${row.country.name}</span>
+                </div>
+              </td>
+              <td class="py-2.5 px-2 font-bold text-indigo-400">${row.oppCost}</td>
+              <td class="py-2.5 px-2 ${row.capital <= 0 ? 'text-rose-400 font-bold' : 'text-slate-300'}">$${row.capital.toFixed(1)}B</td>
+              <td class="py-2.5 px-2">${statusBadge}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      // 모드 2: 6개국 제원 그리드
+      const specsGrid = document.getElementById('specs-grid');
+      specsGrid.innerHTML = COUNTRIES.map((c) => {
+        const info = getCountryCapitalAt(c, state.month);
+        const isBankrupt = state.bankruptCountryIds.includes(c.id) || info.capital <= 0;
+        return `
+          <div class="rounded-xl border border-slate-800 p-3.5 bg-slate-950/70 ${isBankrupt ? 'bankrupt-card' : ''}">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="inline-flex items-center gap-2">
+                ${renderFlagBadge(c.id)}
+                <span class="font-extrabold text-sm text-white">${c.name}</span>
+              </div>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${isBankrupt ? 'bg-rose-950 text-rose-300 border border-rose-800/70' : 'bg-emerald-950 text-emerald-300 border border-emerald-800/70'}">
+                ${isBankrupt ? '파산' : '활성'}
+              </span>
+            </div>
+            <div class="text-xs text-slate-400 space-y-1 tabular-nums">
+              <div>잔여 자본: <strong class="${info.capital <= 0 ? 'text-rose-400' : 'text-slate-100'}">$${info.capital.toFixed(1)}B</strong></div>
+              <div>월간 자본 변동률: <strong class="${info.monthlyNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${info.monthlyNet >= 0 ? '+' : ''}${info.monthlyNet.toFixed(2)}</strong></div>
+              <div>초기 자본: $${c.initialCapital}B</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 모드 3: 선택국 자원우위 포커스
+      const focusSelector = document.getElementById('focus-country-selector');
+      focusSelector.innerHTML = COUNTRIES.map((c) => {
+        const active = c.id === state.selectedFocusCountry;
+        return `
+          <button
+            type="button"
+            data-focus-country="${c.id}"
+            class="focus-c-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
+              active ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-slate-950 text-slate-300 border-slate-700 hover:bg-slate-800'
+            }"
+          >
+            ${renderFlagBadge(c.id)}
+            <span>${c.id}국</span>
+          </button>
+        `;
+      }).join('');
+
+      const focusCountry = COUNTRIES.find((c) => c.id === state.selectedFocusCountry) || COUNTRIES[0];
+      const focusInfo = getCountryCapitalAt(focusCountry, state.month);
+      const focusBankrupt = state.bankruptCountryIds.includes(focusCountry.id) || focusInfo.capital <= 0;
+
+      const focusList = document.getElementById('focus-resource-list');
+      focusList.innerHTML = RESOURCES.map((res) => {
+        const fullRank = getResourceRanking(res.id, state.month);
+        const myRankIndex = fullRank.findIndex((item) => item.country.id === focusCountry.id);
+        const myItem = fullRank[myRankIndex];
+        return `
+          <div class="flex items-center justify-between rounded-xl border border-slate-800 p-3 bg-slate-950/70">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-slate-100">${res.name}</div>
+              <div class="text-[11px] text-slate-400">기회비용: ${myItem ? myItem.oppCost : '-'} · ${focusBankrupt ? '파산국' : '생존국'}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-950/90 border border-indigo-800/70 text-indigo-300 text-xs font-extrabold tabular-nums">
+              비교우위 ${myRankIndex + 1}위
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      // 6개국 권역 지도 마커 렌더링
+      const mapBadge = document.getElementById('map-selected-badge');
+      if (mapBadge) {
+        mapBadge.textContent = `포커스: ${focusCountry.name}`;
+      }
+      const mapMarkersEl = document.getElementById('world-map-markers');
+      if (mapMarkersEl) {
+        mapMarkersEl.innerHTML = COUNTRIES.map((c) => {
+          const info = getCountryCapitalAt(c, state.month);
+          const isBankrupt = state.bankruptCountryIds.includes(c.id) || info.capital <= 0;
+          const isSelected = c.id === state.selectedFocusCountry;
+          return `
+            <button
+              type="button"
+              data-focus-country="${c.id}"
+              style="left: ${c.mapPos.x}%; top: ${c.mapPos.y}%;"
+              class="map-node-btn focus-c-btn absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-xl border text-left shadow-lg cursor-pointer ${
+                isBankrupt
+                  ? 'bg-rose-950/90 border-rose-700/80 opacity-50 grayscale'
+                  : isSelected
+                    ? 'bg-indigo-950/95 border-indigo-400 ring-2 ring-indigo-400/50'
+                    : 'bg-slate-900/95 border-slate-700 hover:border-slate-500'
+              }"
+            >
+              <div class="flex items-center gap-1.5">
+                ${renderFlagBadge(c.id)}
+                <span class="text-xs font-extrabold text-white">${c.shortName}</span>
+                <span class="text-[10px] font-bold ${isBankrupt ? 'text-rose-300' : 'text-emerald-300'} tabular-nums">
+                  ${isBankrupt ? '파산' : `$${Math.max(0, info.capital).toFixed(0)}B`}
+                </span>
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${c.mapPos.region}</div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 우측 사이드바 국가 현황 리스트
+      const statusList = document.getElementById('country-status-list');
+      statusList.innerHTML = COUNTRIES.map((c) => {
+        const info = getCountryCapitalAt(c, state.month);
+        const isBankrupt = state.bankruptCountryIds.includes(c.id) || info.capital <= 0;
+        const rec = state.bankruptcyRecords[c.id];
+        return `
+          <div class="rounded-xl border border-slate-800 p-2.5 bg-slate-950/70 ${isBankrupt ? 'bankrupt-card' : ''}">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <div class="inline-flex items-center gap-2">
+                ${renderFlagBadge(c.id)}
+                <span class="text-slate-100">${c.name}</span>
+              </div>
+              <span class="${isBankrupt ? 'text-rose-400' : 'text-emerald-400'} tabular-nums">
+                ${isBankrupt ? '파산' : `$${info.capital.toFixed(1)}B`}
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums">
+              ${isBankrupt && rec ? `${rec.yearLabel} (${rec.month.toLocaleString()}개월) 파산` : `잔여 자본 $${info.capital.toFixed(1)}B`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 요약 보고서 텍스트
+      const bankruptSummary =
+        state.bankruptCountryIds.length > 0
+          ? state.bankruptCountryIds
+              .map((id) => {
+                const c = COUNTRIES.find((item) => item.id === id);
+                const r = state.bankruptcyRecords[id];
+                return `- ${c ? c.name : id}: ${r ? `${r.yearLabel} (${r.month}개월)` : '파산'}`;
+              })
+              .join('\n')
+          : '- 현재 파산한 국가 없음';
+
+      document.getElementById('report-summary-box').textContent =
+        `시점: ${yearText} (${state.month.toLocaleString()}개월)\n` +
+        `생산·교역 방식: ${state.sourcingMode === 'specialized' ? '비교우위 중심 생산·교역' : '자급자족형 분산 생산'}\n` +
+        `생존국 / 전체: ${metrics.aliveCount} / ${COUNTRIES.length}개국\n` +
+        `생존국 총 자본: $${metrics.totalAliveCapital.toLocaleString()}B\n` +
+        `누적 순이익: $${metrics.netProfit.toLocaleString()}B\n` +
+        `파산 현황:\n${bankruptSummary}`;
+
+      drawTrendCanvas();
+    }
+
+    // 개월 전진 및 파산 판정
+    function advanceMonths(stepM) {
+      if (stepM <= 0 || !state.isPlaying) return;
+      const targetMonth = Math.min(MAX_MONTH, state.month + stepM);
+      while (state.month < targetMonth && state.isPlaying) {
+        state.month += 1;
+        evaluateNationBankruptcies(state.month);
+      }
+      if (state.month >= MAX_MONTH) {
+        state.month = MAX_MONTH;
+        state.isPlaying = false;
+      }
+      renderAll();
+    }
+
+    // 전용 자동재생 루프 타이머 변수
+    let lastFrameTime = performance.now();
+    let monthAccumulator = 0;
+    let lastProcessedNow = performance.now();
+    let lastAutoTickAt = Date.now();
+
+    function runAutoPlaybackTick() {
+      const nowMs = Date.now();
+      const elapsedSec = Math.max(0.02, Math.min(0.5, (nowMs - lastAutoTickAt) / 1000));
+      lastAutoTickAt = nowMs;
+
+      if (!state.isPlaying) {
+        monthAccumulator = 0;
+        return;
+      }
+
+      // 1x = 초당 1개월, 10x = 초당 6개월, 이후 배속에 비례하되 과도한 폭주를 억제
+      const monthsPerSec =
+        state.speed <= 1
+          ? 1
+          : state.speed <= 50
+            ? state.speed * 0.6
+            : state.speed <= 500
+              ? state.speed * 0.35
+              : state.speed * 0.25;
+
+      monthAccumulator += elapsedSec * monthsPerSec;
+      if (monthAccumulator >= 1) {
+        const stepM = Math.floor(monthAccumulator);
+        monthAccumulator -= stepM;
+        advanceMonths(stepM);
+      }
+    }
+
+    function simLoop(now) {
+      lastFrameTime = now;
+      lastProcessedNow = now;
+      requestAnimationFrame(simLoop);
+    }
+
+    const playbackInterval = setInterval(runAutoPlaybackTick, 80);
+
+    // 이벤트 리스너 등록
+    document.getElementById('play-toggle-btn')?.addEventListener('click', () => {
+      if (!state.isPlaying && state.month >= MAX_MONTH) {
+        state.month = 0;
+        state.bankruptCountryIds = [];
+        state.bankruptcyRecords = {};
+        document.getElementById('bankruptcy-center-banner')?.classList.remove('active');
+      }
+      state.isPlaying = !state.isPlaying;
+      monthAccumulator = 0;
+      lastAutoTickAt = Date.now();
+      const now = performance.now();
+      lastFrameTime = now;
+      lastProcessedNow = now;
+      if (state.isPlaying) {
+        advanceMonths(1);
+      } else {
+        renderAll();
+      }
+    });
+
+    document.getElementById('speed-btn-group')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.speed-btn');
+      if (!btn) return;
+      state.speed = Number(btn.dataset.speed) || 200;
+      monthAccumulator = 0;
+      lastAutoTickAt = Date.now();
+      renderAll();
+    });
+
+    document.getElementById('month-slider')?.addEventListener('input', (e) => {
+      const nextM = Math.max(0, Math.min(MAX_MONTH, Number(e.target.value) || 0));
+      state.month = nextM;
+      state.bankruptCountryIds = [];
+      state.bankruptcyRecords = {};
+      for (let m = 1; m <= state.month; m++) {
+        evaluateNationBankruptcies(m);
+      }
+      renderAll();
+    });
+
+    document.querySelectorAll('.jump-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const jumpM = Math.max(0, Math.min(MAX_MONTH, Number(btn.dataset.jump) || 0));
+        state.month = jumpM;
+        state.bankruptCountryIds = [];
+        state.bankruptcyRecords = {};
+        for (let m = 1; m <= state.month; m++) {
+          evaluateNationBankruptcies(m);
+        }
+        renderAll();
+      });
+    });
+
+    document.getElementById('reset-sim-btn')?.addEventListener('click', () => {
+      state.month = 0;
+      state.isPlaying = false;
+      state.bankruptCountryIds = [];
+      state.bankruptcyRecords = {};
+      state.runSeed = Math.floor(Math.random() * 100000) + 1;
+      monthAccumulator = 0;
+      document.getElementById('bankruptcy-center-banner')?.classList.remove('active');
+      renderAll();
+    });
+
+    document.getElementById('dismiss-bankruptcy-banner-btn')?.addEventListener('click', () => {
+      document.getElementById('bankruptcy-center-banner')?.classList.remove('active');
+    });
+
+    document.querySelectorAll('.sourcing-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.sourcingMode = btn.dataset.sourcing || 'specialized';
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.event-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.macroEvent = btn.dataset.event || 'none';
+        renderAll();
+      });
+    });
+
+    document.getElementById('slider-automation')?.addEventListener('input', (e) => {
+      state.automation = Number(e.target.value) || 55;
+      renderAll();
+    });
+
+    document.getElementById('slider-scrap')?.addEventListener('input', (e) => {
+      state.scrapRate = Number(e.target.value) || 45;
+      renderAll();
+    });
+
+    document.getElementById('slider-tariff')?.addEventListener('input', (e) => {
+      state.tariff = Number(e.target.value) || 12;
+      renderAll();
+    });
+
+    document.querySelectorAll('.mode-tab-btn').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.activeMode = tab.dataset.mode || 'matrix';
+        renderAll();
+      });
+    });
+
+    document.getElementById('resource-pill-bar')?.addEventListener('click', (e) => {
+      const pill = e.target.closest('.res-select-pill');
+      if (!pill) return;
+      state.selectedResource = pill.dataset.resource || 'neodymium';
+      renderAll();
+    });
+
+    document.getElementById('focus-country-selector')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.focus-c-btn');
+      if (!btn) return;
+      state.selectedFocusCountry = btn.dataset.focusCountry || 'A';
+      renderAll();
+    });
+
+    document.getElementById('world-map-markers')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.focus-c-btn');
+      if (!btn) return;
+      state.selectedFocusCountry = btn.dataset.focusCountry || 'A';
+      renderAll();
+    });
+
+    window.addEventListener('resize', () => {
+      drawTrendCanvas();
+    });
+
+    // 초기 렌더링 및 루프 시작
+    renderAll();
+    const initialNow = performance.now();
+    lastFrameTime = initialNow;
+    lastProcessedNow = initialNow;
+    lastAutoTickAt = Date.now();
+    requestAnimationFrame(simLoop);
+  </script>
+</body>
+</html>
